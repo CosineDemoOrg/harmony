@@ -402,6 +402,48 @@ class Conversation(BaseModel):
     def __iter__(self):
         return iter(self.messages)
 
+    # Basic collection helpers ----------------------------------------------
+
+    @property
+    def length(self) -> int:
+        """Total number of messages in the conversation."""
+        return len(self.messages)
+
+    def is_empty(self) -> bool:
+        """Return True if the conversation has no messages."""
+        return not self.messages
+
+    # Pagination helpers -----------------------------------------------------
+
+    def window(self, offset: int, limit: int) -> List[Message]:
+        """
+        Return a window of messages starting at `offset` with at most `limit` items.
+
+        Indices are clamped to the bounds of the underlying list. This is a low-level
+        helper used to build higher-level pagination behaviour.
+        """
+        if limit <= 0 or offset >= len(self.messages):
+            return []
+        end = min(offset + limit, len(self.messages))
+        return self.messages[offset:end]
+
+    def page(self, page: int, page_size: int) -> List[Message]:
+        """
+        Return the `page`-th page of messages (0-based) with `page_size` items.
+
+        Out-of-range pages return an empty list.
+        """
+        if page_size <= 0:
+            return []
+        offset = max(page, 0) * page_size
+        return self.window(offset, page_size)
+
+    def last_n(self, n: int) -> List[Message]:
+        """Return the last `n` messages in the conversation."""
+        if n <= 0 or not self.messages:
+            return []
+        return self.messages[-n:]
+
     # Serialisation helpers -------------------------------------------------
 
     def to_dict(self) -> Dict[str, Any]:  # noqa: D401

@@ -446,6 +446,49 @@ impl Conversation {
             messages: messages.into_iter().collect(),
         }
     }
+
+    /// Total number of messages in the conversation.
+    pub fn len(&self) -> usize {
+        self.messages.len()
+    }
+
+    /// Returns true if the conversation has no messages.
+    pub fn is_empty(&self) -> bool {
+        self.messages.is_empty()
+    }
+
+    /// Return a window of messages starting at `offset` with at most `limit` items.
+    ///
+    /// This is a low-level helper used to implement pagination. It will clamp
+    /// indices to the bounds of the underlying message vector.
+    pub fn window(&self, offset: usize, limit: usize) -> &[Message] {
+        if limit == 0 || offset >= self.messages.len() {
+            return &[];
+        }
+        let end = (offset.saturating_add(limit)).min(self.messages.len());
+        &self.messages[offset..end]
+    }
+
+    /// Return the `page`-th page of messages (0-based) with `page_size` items per page.
+    ///
+    /// Out-of-range pages return an empty slice.
+    pub fn page(&self, page: usize, page_size: usize) -> &[Message] {
+        if page_size == 0 {
+            return &[];
+        }
+        let offset = page.saturating_mul(page_size);
+        self.window(offset, page_size)
+    }
+
+    /// Convenience helper to fetch the last `n` messages in the conversation.
+    pub fn last_n(&self, n: usize) -> &[Message] {
+        if n == 0 || self.messages.is_empty() {
+            return &[];
+        }
+        let len = self.messages.len();
+        let start = len.saturating_sub(n);
+        &self.messages[start..]
+    }
 }
 
 impl<'a> IntoIterator for &'a Conversation {
